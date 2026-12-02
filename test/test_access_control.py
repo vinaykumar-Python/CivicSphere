@@ -133,6 +133,69 @@ def test_authority_cannot_change_closed_complaint(
     assert complaint.status == "resolved"
 
 
+def test_citizen_can_withdraw_submitted_complaint(
+    client_for_user,
+    test_database,
+):
+    db, data = test_database
+    complaint = data["complaint_one"]
+    client = client_for_user(data["citizen_one"])
+
+    response = client.patch(
+        f"/api/complaints/{complaint.id}/withdraw"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "withdrawn"
+
+    db.refresh(complaint)
+    assert complaint.status == "withdrawn"
+    assert complaint.sla_deadline is None
+
+    history = db.scalar(
+        select(ComplaintStatusHistory).where(
+            ComplaintStatusHistory.complaint_id == complaint.id
+        )
+    )
+    assert history is not None
+    assert history.new_status == "withdrawn"
+
+
+def test_citizen_cannot_withdraw_another_citizens_complaint(
+    client_for_user,
+    test_database,
+):
+    db, data = test_database
+    client = client_for_user(data["citizen_one"])
+
+    response = client.patch(
+        f"/api/complaints/{data['complaint_two'].id}/withdraw"
+    )
+
+    assert response.status_code == 404
+
+
+def test_authority_can_reopen_closed_complaint(
+    client_for_user,
+    test_database,
+):
+    db, data = test_database
+    complaint = data["complaint_one"]
+    complaint.status = "resolved"
+    db.commit()
+
+    client = client_for_user(data["sanitation_authority"])
+    response = client.patch(
+        f"/api/authority/complaints/{complaint.id}/reopen"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_progress"
+
+    db.refresh(complaint)
+    assert complaint.status == "in_progress"
+
+
 def test_invalid_token_is_rejected(client_for_user):
     from fastapi.testclient import TestClient
     from app.main import app

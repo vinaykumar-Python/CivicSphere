@@ -25,7 +25,8 @@ const statusLabels = {
     submitted: "Submitted",
     in_progress: "In Progress",
     resolved: "Resolved",
-    rejected: "Rejected"
+    rejected: "Rejected",
+    withdrawn: "Withdrawn"
 };
 
 const categoryLabels = {
@@ -38,7 +39,7 @@ const categoryLabels = {
     other: "Other"
 };
 
-const CLOSED_STATUSES = ["resolved", "rejected"];
+const CLOSED_STATUSES = ["resolved", "rejected", "withdrawn"];
 
 /* =========================================================
    AUTHENTICATION
@@ -538,6 +539,77 @@ function createComplaintRow(complaint) {
         statusSelect.disabled = true;
         updateButton.disabled = true;
         updateButton.textContent = "Closed";
+
+        if (normalizedStatus === "withdrawn") {
+            actionCell.append(statusSelect, document.createElement("br"), updateButton);
+            row.append(
+                idDateCell,
+                complaintCell,
+                categoryCell,
+                locationCell,
+                statusCell,
+                slaCell,
+                actionCell
+            );
+            complaintsTableBody.appendChild(row);
+            return;
+        }
+
+        const reopenButton = document.createElement("button");
+        reopenButton.type = "button";
+        reopenButton.className = "authority-button";
+        reopenButton.textContent = "Reopen";
+        reopenButton.style.marginTop = "8px";
+        reopenButton.addEventListener("click", async () => {
+            if (!window.confirm(
+                `Reopen complaint #${complaint.id} for additional review?`
+            )) {
+                return;
+            }
+
+            reopenButton.disabled = true;
+            reopenButton.textContent = "Reopening...";
+
+            try {
+                const result = await authorityRequest(
+                    `/authority/complaints/${complaint.id}/reopen`,
+                    { method: "PATCH" }
+                );
+                showAuthorityMessage(
+                    result.message || "Complaint reopened successfully.",
+                    "success"
+                );
+                await Promise.all([
+                    loadAuthorityStatistics(),
+                    loadAuthorityComplaints()
+                ]);
+            } catch (error) {
+                console.error("Complaint reopen failed:", error);
+                showAuthorityMessage(
+                    "The complaint could not be reopened. Please try again.",
+                    "error"
+                );
+                reopenButton.disabled = false;
+                reopenButton.textContent = "Reopen";
+            }
+        });
+
+        actionCell.append(
+            statusSelect,
+            document.createElement("br"),
+            reopenButton
+        );
+        row.append(
+            idDateCell,
+            complaintCell,
+            categoryCell,
+            locationCell,
+            statusCell,
+            slaCell,
+            actionCell
+        );
+        complaintsTableBody.appendChild(row);
+        return;
     }
 
     updateButton.addEventListener("click", async () => {

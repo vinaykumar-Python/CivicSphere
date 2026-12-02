@@ -69,7 +69,7 @@
     function showMessage(message, isError = false) {
         elements.message.hidden = false;
         elements.message.textContent = message;
-        elements.message.style.color = isError ? "#b42318" : "#52657e";
+        elements.message.classList.toggle("is-error", isError);
     }
 
     async function loadWeather(params) {

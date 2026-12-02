@@ -209,6 +209,10 @@ document.addEventListener("DOMContentLoaded", () => {
             return "status-rejected";
         }
 
+        if (normalized === "withdrawn") {
+            return "status-withdrawn";
+        }
+
         return "status-default";
     }
 
@@ -601,6 +605,52 @@ function renderComplaints(complaints) {
             });
 
             actionCell.appendChild(historyButton);
+
+            if (String(complaint.status || "").toLowerCase() === "submitted") {
+                const withdrawButton = document.createElement("button");
+                withdrawButton.type = "button";
+                withdrawButton.className = "table-action table-action-danger";
+                withdrawButton.textContent = "Withdraw";
+                withdrawButton.style.marginLeft = "6px";
+                withdrawButton.addEventListener("click", async () => {
+                    if (!window.confirm(
+                        `Withdraw complaint #${complaint.id}? This cannot be undone.`
+                    )) {
+                        return;
+                    }
+
+                    withdrawButton.disabled = true;
+                    withdrawButton.textContent = "Withdrawing...";
+
+                    try {
+                        await apiRequest(
+                            `/api/complaints/${encodeURIComponent(complaint.id)}/withdraw`,
+                            { method: "PATCH" }
+                        );
+                        showMessage(
+                            complaintsMessage,
+                            "Complaint withdrawn successfully.",
+                            "success"
+                        );
+                        await Promise.all([
+                            loadDashboardStats(),
+                            loadComplaints(),
+                            loadCitizenAnalytics()
+                        ]);
+                    } catch (error) {
+                        console.error("Complaint withdrawal failed:", error);
+                        showMessage(
+                            complaintsMessage,
+                            error.message || "The complaint could not be withdrawn.",
+                            "error"
+                        );
+                        withdrawButton.disabled = false;
+                        withdrawButton.textContent = "Withdraw";
+                    }
+                });
+
+                actionCell.appendChild(withdrawButton);
+            }
             row.appendChild(actionCell);
 
             complaintsBody.appendChild(row);

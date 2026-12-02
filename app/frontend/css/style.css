@@ -1604,6 +1604,11 @@ a {
     background: #ffebeb;
 }
 
+.status-withdrawn {
+    color: #5f6b7a;
+    background: #edf1f5;
+}
+
 .status-default {
     color: #526277;
     background: #edf1f6;
@@ -1623,6 +1628,15 @@ a {
 
 .table-action:hover {
     background: #dceaff;
+}
+
+.table-action-danger {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.table-action-danger:hover {
+    background: #fecaca;
 }
 
 .history-entry {
@@ -4006,6 +4020,7 @@ a {
 .authority-dashboard-v2 .authority-status.in_progress { color:#92400e;background:#fef3c7; }
 .authority-dashboard-v2 .authority-status.resolved { color:#166534;background:#dcfce7; }
 .authority-dashboard-v2 .authority-status.rejected { color:#991b1b;background:#fee2e2; }
+.authority-dashboard-v2 .authority-status.withdrawn { color:#5f6b7a;background:#edf1f5; }
 .authority-dashboard-v2 .authority-pagination {
   display:flex;
   align-items:center;
@@ -4228,7 +4243,7 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
   overflow:hidden;
   background:
     linear-gradient(90deg,rgba(244,248,255,1) 0%,rgba(244,248,255,.99) 40%,rgba(244,248,255,.92) 52%,rgba(244,248,255,.32) 76%,rgba(244,248,255,.08) 100%),
-    url("../assets/civiccare-city-hero.jpg") center 48% / cover no-repeat;
+    url("../assets/civiccare-city-hero-background.jpg") center 48% / cover no-repeat;
 }
 .citizen-dashboard-v2 .citizen-hero h1 {
   margin:10px 0 0;
@@ -4294,19 +4309,26 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
 .citizen-dashboard-v2 .weather-card {
   grid-area:weather;
   margin:0;
-  border-color:#d5e5f7;
+  border-color:rgba(255,255,255,.42);
+  color:#fff;
   background:
-    linear-gradient(180deg,rgba(248,251,255,.97) 0%,rgba(248,251,255,.92) 66%,rgba(236,245,255,.76) 100%),
+    linear-gradient(135deg,rgba(8,31,62,.58),rgba(8,31,62,.32)),
     url("../assets/civiccare-city-hero.jpg") right center / cover no-repeat;
+  box-shadow:0 12px 28px rgba(20,48,82,.2);
+}
+.citizen-dashboard-v2 .weather-eyebrow {
+  color:#b9f4ed;
 }
 .citizen-dashboard-v2 .weather-header {
   padding-bottom:10px;
-  border-bottom:1px solid rgba(173,197,225,.55);
+  border-bottom:1px solid rgba(255,255,255,.3);
 }
 .citizen-dashboard-v2 .weather-header h2 {
+  color:#fff;
   font-size:17px;
 }
 .citizen-dashboard-v2 .weather-header #weather-location {
+  color:rgba(255,255,255,.86);
   font-size:11px;
 }
 .citizen-dashboard-v2 .weather-icon {
@@ -4314,11 +4336,31 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
   width:48px;
   height:48px;
   place-items:center;
-  border:1px solid rgba(255,255,255,.9);
+  border:1px solid rgba(255,255,255,.52);
   border-radius:50%;
-  background:rgba(255,255,255,.76);
-  box-shadow:0 5px 16px rgba(37,99,235,.12);
+  background:rgba(255,255,255,.18);
+  box-shadow:0 5px 16px rgba(0,0,0,.12);
+  backdrop-filter:blur(8px);
   font-size:30px;
+}
+.citizen-dashboard-v2 .weather-message,
+.citizen-dashboard-v2 .weather-note,
+.citizen-dashboard-v2 .weather-location-tools > summary {
+  color:rgba(255,255,255,.9);
+}
+.citizen-dashboard-v2 .weather-message.is-error {
+  color:#ffe0e0;
+  text-shadow:0 1px 5px rgba(0,0,0,.35);
+}
+.citizen-dashboard-v2 .weather-controls #weather-city-form label {
+  color:#fff;
+}
+.citizen-dashboard-v2 .weather-controls button {
+  background:rgba(5,35,69,.76);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);
+}
+.citizen-dashboard-v2 .weather-controls button:hover {
+  background:rgba(5,35,69,.94);
 }
 .citizen-dashboard-v2 .weather-details {
   display:grid;
@@ -4331,12 +4373,13 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
   margin:0;
 }
 .citizen-dashboard-v2 #weather-temperature {
-  color:#102a52;
+  color:#fff;
   font-size:clamp(34px,4vw,46px);
   line-height:1;
+  text-shadow:0 2px 12px rgba(0,0,0,.3);
 }
 .citizen-dashboard-v2 #weather-condition {
-  color:#314e75;
+  color:rgba(255,255,255,.92);
   font-size:13px;
 }
 .citizen-dashboard-v2 .weather-metrics {
@@ -4346,12 +4389,13 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
 .citizen-dashboard-v2 .weather-metric {
   gap:2px;
   padding:7px 9px;
-  border-color:rgba(193,211,233,.75);
+  border-color:rgba(255,255,255,.34);
   border-radius:10px;
-  background:rgba(255,255,255,.7);
+  background:rgba(255,255,255,.16);
+  backdrop-filter:blur(8px);
 }
 .citizen-dashboard-v2 .weather-metric span {
-  color:#526987;
+  color:rgba(255,255,255,.84);
   font-size:10px;
 }
 .citizen-dashboard-v2 .weather-metric span::before {
@@ -4361,7 +4405,7 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
   margin-right:5px;
   place-items:center;
   border-radius:50%;
-  background:#eaf2ff;
+  background:rgba(255,255,255,.18);
   font-size:11px;
   vertical-align:middle;
 }
@@ -4370,12 +4414,13 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
 .citizen-dashboard-v2 .weather-metric:nth-child(3) span::before { content:"🌬️"; }
 .citizen-dashboard-v2 .weather-metric:nth-child(4) span::before { content:"☔"; }
 .citizen-dashboard-v2 .weather-metric strong {
-  color:#18365d;
+  color:#fff;
   font-size:13px;
 }
 .citizen-dashboard-v2 .weather-note {
   margin-top:10px;
   font-size:10px;
+  text-shadow:0 1px 5px rgba(0,0,0,.25);
 }
 .citizen-dashboard-v2 .citizen-overview-card {
   padding:16px;
@@ -4466,7 +4511,7 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
     background-position:0 0,100% center;
     background-image:
       linear-gradient(90deg,rgba(244,248,255,1) 0%,rgba(244,248,255,.98) 58%,rgba(244,248,255,.75) 100%),
-      url("../assets/civiccare-city-hero.jpg");
+      url("../assets/civiccare-city-hero-background.jpg");
   }
   .citizen-dashboard-v2 .weather-details {
     grid-template-columns:1fr;
@@ -4883,5 +4928,637 @@ body.citizen-dashboard-v2 .civic-dashboard-shell {
 
   .landing-page .portal-login-grid .auth-intro {
     padding-left:43px;
+  }
+}
+
+/* Professional citizen portal refresh */
+.citizen-dashboard-v2 {
+  --citizen-ink:#17243b;
+  --citizen-muted:#748198;
+  --citizen-line:#e8edf4;
+  --citizen-blue:#2868e8;
+  background:#f5f7fb;
+  color:var(--citizen-ink);
+}
+body.citizen-dashboard-v2 .civic-dashboard-shell {
+  grid-template-columns:238px minmax(0,1fr);
+  background:#f5f7fb;
+}
+.citizen-dashboard-v2 .civic-sidebar {
+  position:sticky;
+  z-index:5;
+  gap:20px;
+  padding:24px 16px 18px;
+  border-right:1px solid var(--citizen-line);
+  background:#fff;
+  box-shadow:none;
+}
+.citizen-dashboard-v2 .civic-sidebar-brand {
+  min-height:48px;
+  padding:0 6px;
+  color:var(--citizen-ink);
+  font:800 17px Manrope,sans-serif;
+}
+.citizen-dashboard-v2 .civic-logo {
+  width:38px;
+  height:38px;
+  flex-basis:38px;
+  overflow:hidden;
+  border-radius:12px;
+  background:#edf4ff;
+}
+.citizen-dashboard-v2 .civic-sidebar-nav {
+  gap:5px;
+}
+.citizen-dashboard-v2 .civic-sidebar-nav a {
+  min-height:43px;
+  border-radius:10px;
+  color:#657187;
+  font-size:12px;
+  font-weight:650;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.citizen-dashboard-v2 .civic-sidebar-nav a:hover {
+  transform:translateX(2px);
+  background:#f5f8fd;
+  color:var(--citizen-blue);
+}
+.citizen-dashboard-v2 .civic-sidebar-nav a.is-active {
+  background:#edf4ff;
+  color:var(--citizen-blue);
+  box-shadow:inset 3px 0 #3472e8;
+}
+.citizen-dashboard-v2 .civic-sidebar-foot {
+  color:#9aa5b5;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .civic-dashboard-content {
+  min-width:0;
+  padding:20px clamp(18px,3vw,42px) 25px;
+}
+.citizen-dashboard-v2 .dashboard-header {
+  position:sticky;
+  top:0;
+  z-index:4;
+  min-height:66px;
+  gap:18px;
+  margin:0 0 23px;
+  padding:10px 18px;
+  border:1px solid rgba(232,237,244,.9);
+  border-radius:0 0 15px 15px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 5px 18px rgba(27,47,82,.045);
+  backdrop-filter:blur(14px);
+}
+.citizen-dashboard-v2 .dashboard-header .brand {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:9px;
+  color:var(--citizen-ink);
+}
+.citizen-dashboard-v2 .dashboard-header .brand-mark {
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+}
+.citizen-dashboard-v2 .dashboard-header .brand-copy strong {
+  font-size:14px;
+  letter-spacing:-.3px;
+}
+.citizen-dashboard-v2 .dashboard-header .brand-copy small {
+  color:#929daf;
+  font-size:8px;
+  letter-spacing:1px;
+}
+.citizen-dashboard-v2 .dashboard-search {
+  width:min(390px,38%);
+  max-width:none;
+  height:38px;
+  margin:0 auto 0 8px;
+  border:1px solid #e9edf3;
+  border-radius:10px;
+  background:#f8f9fc;
+}
+.citizen-dashboard-v2 .dashboard-search:focus-within {
+  border-color:#9dbcf8;
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(40,104,232,.1);
+}
+.citizen-dashboard-v2 .dashboard-search input {
+  border:0;
+  background:transparent;
+  font-size:11px;
+}
+.citizen-dashboard-v2 .dashboard-header-actions {
+  gap:12px;
+}
+.citizen-dashboard-v2 .citizen-indicator {
+  color:#748198;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .notification-bell {
+  border:1px solid #edf0f5;
+  border-radius:10px;
+  background:#fff;
+}
+.citizen-dashboard-v2 .logout-button {
+  min-height:34px;
+  padding:0 12px;
+  border-radius:9px;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .dashboard-main {
+  gap:15px;
+}
+.citizen-dashboard-v2 .citizen-hero {
+  position:relative;
+  isolation:isolate;
+  min-height:226px;
+  justify-content:flex-start;
+  padding:27px clamp(21px,3vw,34px);
+  border:1px solid #e2ebf8;
+  border-radius:19px;
+  background:
+    linear-gradient(90deg,#f1f6ff 0%,rgba(241,246,255,.98) 37%,rgba(241,246,255,.76) 56%,rgba(241,246,255,.08) 100%),
+    url("../assets/civiccare-city-hero-background.jpg") right center / cover no-repeat;
+  box-shadow:0 12px 32px rgba(51,99,174,.075);
+}
+.citizen-dashboard-v2 .citizen-hero-copy {
+  position:relative;
+  z-index:1;
+  max-width:540px;
+}
+.citizen-dashboard-v2 .citizen-hero .section-kicker {
+  color:#3866a8;
+  font-size:9px;
+  letter-spacing:1.15px;
+}
+.citizen-dashboard-v2 .citizen-hero h1 {
+  max-width:500px;
+  margin:11px 0 7px;
+  color:#142a4c;
+  font-size:clamp(27px,3vw,37px);
+  letter-spacing:-1.25px;
+  line-height:1.16;
+}
+.citizen-dashboard-v2 .citizen-hero h1 span {
+  color:var(--citizen-blue);
+}
+.citizen-dashboard-v2 .citizen-hero p {
+  max-width:390px;
+  margin:0;
+  color:#5e708e;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.65;
+}
+.citizen-dashboard-v2 .citizen-hero .button {
+  min-height:38px;
+  margin-top:15px;
+  padding:0 14px;
+  border-radius:9px;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .citizen-hero-art {
+  position:absolute;
+  inset:0 0 0 auto;
+  z-index:0;
+  width:40%;
+  background:radial-gradient(ellipse at 70% 22%,rgba(255,255,255,.55),transparent 40%);
+  pointer-events:none;
+}
+.citizen-dashboard-v2 .dashboard-stats {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:11px;
+}
+.citizen-dashboard-v2 .stat-card {
+  min-height:96px;
+  padding:13px 10px 13px 53px;
+  border:1px solid var(--citizen-line);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(35,51,78,.025);
+}
+.citizen-dashboard-v2 .stat-card::before {
+  left:11px;
+  width:33px;
+  height:33px;
+  border-radius:11px;
+  background:#edf4ff;
+  color:#3472e8;
+  font-size:17px;
+}
+.citizen-dashboard-v2 .stat-card:nth-child(2)::before { border-radius:11px;background:#fff5e5;color:#df9b32; }
+.citizen-dashboard-v2 .stat-card:nth-child(3)::before { border-radius:11px;background:#e9f8f2;color:#20a67e; }
+.citizen-dashboard-v2 .stat-card:nth-child(4)::before { border-radius:11px;background:#fff0f0;color:#d96262; }
+.citizen-dashboard-v2 .stat-card:nth-child(5)::before { border-radius:11px;background:#f2edff;color:#8969de; }
+.citizen-dashboard-v2 .stat-label {
+  color:#7d899d;
+  font-size:9px;
+  font-weight:620;
+}
+.citizen-dashboard-v2 .stat-card strong {
+  color:var(--citizen-ink);
+  font-size:21px;
+}
+.citizen-dashboard-v2 .stat-caption {
+  display:block;
+  overflow:hidden;
+  color:#9aa5b5;
+  font-size:8px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.citizen-dashboard-v2 .citizen-overview-card,
+.citizen-dashboard-v2 .citizen-analytics-panel,
+.citizen-dashboard-v2 .dashboard-panel {
+  border:1px solid var(--citizen-line);
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 4px 18px rgba(35,51,78,.025);
+}
+.citizen-dashboard-v2 .citizen-overview-card {
+  padding:17px;
+}
+.citizen-dashboard-v2 .citizen-overview-card h2,
+.citizen-dashboard-v2 .citizen-analytics-panel h2,
+.citizen-dashboard-v2 .dashboard-panel h2 {
+  color:#27364e;
+  font-size:13px;
+  letter-spacing:-.15px;
+}
+.citizen-dashboard-v2 .overview-card-heading {
+  gap:10px;
+}
+.citizen-dashboard-v2 .overview-card-heading h2 {
+  margin:0;
+}
+.citizen-dashboard-v2 .overview-text-link {
+  color:var(--citizen-blue);
+  font-size:10px;
+  font-weight:740;
+}
+.citizen-dashboard-v2 .recent-complaints-table {
+  margin-top:12px;
+  border-radius:10px;
+}
+.citizen-dashboard-v2 .recent-complaints-table th {
+  border-top:1px solid #f0f3f7;
+  border-bottom:1px solid #f0f3f7;
+  background:#fafbfd;
+  color:#9aa4b4;
+  font-size:9px;
+  letter-spacing:.4px;
+  text-transform:uppercase;
+}
+.citizen-dashboard-v2 .recent-complaints-table td {
+  color:#647187;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .recent-complaints-table td:first-child {
+  color:#27364e;
+  font-weight:680;
+}
+.citizen-dashboard-v2 .recent-complaints-table .complaint-status {
+  border-radius:20px;
+  background:#edf3ff;
+  color:#4575d4;
+  font-size:9px;
+}
+.citizen-dashboard-v2 .quick-actions-card {
+  padding:17px;
+}
+.citizen-dashboard-v2 .quick-actions-grid {
+  gap:8px;
+  margin-top:11px;
+}
+.citizen-dashboard-v2 .quick-action-link {
+  min-height:53px;
+  border:1px solid #edf0f5;
+  border-radius:10px;
+  background:#fff;
+  color:#34445d;
+  font-size:9px;
+  font-weight:670;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.citizen-dashboard-v2 .quick-action-link:hover {
+  transform:translateY(-1px);
+  border-color:#cbdcff;
+  background:#f8faff;
+}
+.citizen-dashboard-v2 .citizen-analytics-panel,
+.citizen-dashboard-v2 .dashboard-panel {
+  padding:19px;
+}
+.citizen-dashboard-v2 .citizen-analytics-heading,
+.citizen-dashboard-v2 .panel-heading {
+  margin-bottom:13px;
+}
+.citizen-dashboard-v2 .citizen-analytics-heading p,
+.citizen-dashboard-v2 .panel-heading p {
+  color:#8a96a9;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .weather-card {
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  min-height:0;
+  padding:19px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:16px;
+  background:
+    linear-gradient(125deg,rgba(8,27,56,.72),rgba(14,48,88,.48)),
+    url("../assets/civiccare-city-hero-background.jpg") center 55% / cover no-repeat;
+  color:#fff;
+  box-shadow:0 12px 27px rgba(19,51,88,.16);
+}
+.citizen-dashboard-v2 .weather-card::after {
+  position:absolute;
+  top:29px;
+  right:24px;
+  z-index:-1;
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  background:#ffdfa0;
+  box-shadow:0 0 36px rgba(255,223,160,.4);
+  content:"";
+}
+.citizen-dashboard-v2 .weather-eyebrow {
+  color:rgba(220,240,255,.78);
+  font-size:9px;
+  letter-spacing:1.2px;
+}
+.citizen-dashboard-v2 .weather-header {
+  padding:0 0 12px;
+  border-bottom:1px solid rgba(255,255,255,.2);
+}
+.citizen-dashboard-v2 .weather-header h2 {
+  color:#fff;
+  font-size:15px;
+}
+.citizen-dashboard-v2 .weather-header #weather-location {
+  color:rgba(226,240,255,.72);
+  font-size:10px;
+}
+.citizen-dashboard-v2 .weather-icon {
+  width:43px;
+  height:43px;
+  border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.13);
+  box-shadow:none;
+  backdrop-filter:blur(8px);
+  font-size:26px;
+}
+.citizen-dashboard-v2 .weather-message,
+.citizen-dashboard-v2 .weather-note,
+.citizen-dashboard-v2 .weather-location-tools > summary {
+  color:rgba(238,246,255,.83);
+  font-size:10px;
+}
+.citizen-dashboard-v2 .weather-message.is-error {
+  color:#ffe0e0;
+}
+.citizen-dashboard-v2 .weather-details {
+  gap:10px;
+  margin-top:12px;
+}
+.citizen-dashboard-v2 #weather-temperature {
+  color:#fff;
+  font-size:clamp(34px,3vw,44px);
+  text-shadow:0 2px 12px rgba(0,0,0,.24);
+}
+.citizen-dashboard-v2 #weather-condition {
+  color:rgba(231,242,255,.85);
+  font-size:11px;
+}
+.citizen-dashboard-v2 .weather-metrics {
+  gap:7px;
+}
+.citizen-dashboard-v2 .weather-metric {
+  padding:8px;
+  border-color:rgba(255,255,255,.2);
+  border-radius:10px;
+  background:rgba(255,255,255,.12);
+  backdrop-filter:blur(8px);
+}
+.citizen-dashboard-v2 .weather-metric span {
+  color:rgba(233,243,255,.7);
+  font-size:9px;
+}
+.citizen-dashboard-v2 .weather-metric strong {
+  color:#fff;
+  font-size:11px;
+}
+.citizen-dashboard-v2 .weather-location-tools[open] {
+  padding:10px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:11px;
+  background:rgba(8,27,56,.25);
+}
+.citizen-dashboard-v2 .weather-controls #weather-city-form label {
+  color:#fff;
+}
+.citizen-dashboard-v2 .weather-controls button {
+  min-height:37px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:9px;
+  background:rgba(5,35,69,.65);
+  color:#fff;
+  font-size:11px;
+}
+.citizen-dashboard-v2 .weather-controls button:hover {
+  background:rgba(5,35,69,.9);
+}
+.citizen-dashboard-v2 #weather-city {
+  border-color:rgba(255,255,255,.35);
+}
+.citizen-dashboard-v2 .weather-note {
+  margin-top:11px;
+}
+.citizen-dashboard-v2 .risk-dashboard {
+  border:1px solid var(--citizen-line);
+  border-radius:16px;
+  box-shadow:0 4px 18px rgba(35,51,78,.025);
+}
+.citizen-dashboard-v2 #complaint-map {
+  border-radius:12px;
+}
+.citizen-dashboard-v2 .complaints-table-wrap {
+  border:1px solid #edf0f5;
+  border-radius:11px;
+}
+.citizen-dashboard-v2 .complaints-table th {
+  background:#fafbfd;
+  color:#8c98aa;
+  font-size:9px;
+  text-transform:uppercase;
+}
+.citizen-dashboard-v2 .complaints-table td {
+  color:#5f6e85;
+  font-size:10px;
+}
+.citizen-dashboard-v2 .complaints-table tbody tr:hover {
+  background:#fbfcff;
+}
+.citizen-dashboard-v2 .dashboard-footer {
+  border:1px solid var(--citizen-line);
+  border-radius:12px;
+  color:#8a96a9;
+  background:#fff;
+}
+@media(max-width:1050px) {
+  body.citizen-dashboard-v2 .civic-dashboard-shell {
+    grid-template-columns:205px minmax(0,1fr);
+  }
+  .citizen-dashboard-v2 .dashboard-stats {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .citizen-dashboard-v2 .dashboard-header {
+    flex-wrap:nowrap;
+  }
+}
+@media(max-width:900px) {
+  .citizen-dashboard-v2 .dashboard-main {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:
+      "hero"
+      "stats"
+      "recent"
+      "weather"
+      "risk"
+      "actions"
+      "analytics"
+      "report"
+      "complaints"
+      "history";
+  }
+  .citizen-dashboard-v2 .dashboard-stats {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(max-width:720px) {
+  body.citizen-dashboard-v2 .civic-dashboard-shell {
+    display:block;
+  }
+  .citizen-dashboard-v2 .civic-sidebar {
+    position:relative;
+    width:100%;
+    height:auto;
+    min-height:0;
+    padding:11px 14px 8px;
+    gap:7px;
+    border-right:0;
+    border-bottom:1px solid var(--citizen-line);
+  }
+  .citizen-dashboard-v2 .civic-sidebar-brand {
+    min-height:39px;
+  }
+  .citizen-dashboard-v2 .civic-sidebar-nav {
+    display:flex;
+    overflow-x:auto;
+    gap:5px;
+    padding-bottom:3px;
+  }
+  .citizen-dashboard-v2 .civic-sidebar-nav a {
+    min-height:36px;
+    padding:0 10px;
+    white-space:nowrap;
+  }
+  .citizen-dashboard-v2 .civic-sidebar-nav a.is-active {
+    box-shadow:inset 0 -2px #3472e8;
+  }
+  .citizen-dashboard-v2 .civic-sidebar-foot {
+    display:none;
+  }
+  .citizen-dashboard-v2 .civic-dashboard-content {
+    padding:0 14px 20px;
+  }
+  .citizen-dashboard-v2 .dashboard-header {
+    position:relative;
+    top:auto;
+    min-height:58px;
+    gap:9px;
+    margin-bottom:18px;
+    padding:8px 11px;
+    border-radius:0 0 13px 13px;
+  }
+  .citizen-dashboard-v2 .dashboard-header .brand {
+    display:none;
+  }
+  .citizen-dashboard-v2 .dashboard-search {
+    width:auto;
+    min-width:0;
+    flex:1 1 auto;
+    margin:0;
+  }
+  .citizen-dashboard-v2 .dashboard-header-actions {
+    gap:7px;
+  }
+  .citizen-dashboard-v2 .citizen-indicator {
+    display:none;
+  }
+  .citizen-dashboard-v2 .logout-button {
+    min-height:32px;
+    padding:0 9px;
+  }
+  .citizen-dashboard-v2 .citizen-hero {
+    min-height:210px;
+    padding:22px;
+    background:
+      linear-gradient(90deg,#f1f6ff 0%,rgba(241,246,255,.97) 53%,rgba(241,246,255,.65) 76%,rgba(241,246,255,.22) 100%),
+      url("../assets/civiccare-city-hero-background.jpg") right center / cover no-repeat;
+  }
+  .citizen-dashboard-v2 .citizen-hero-copy {
+    max-width:85%;
+  }
+  .citizen-dashboard-v2 .dashboard-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .citizen-dashboard-v2 .citizen-overview {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(max-width:480px) {
+  .citizen-dashboard-v2 .civic-dashboard-content {
+    padding-right:11px;
+    padding-left:11px;
+  }
+  .citizen-dashboard-v2 .dashboard-header {
+    flex-wrap:wrap;
+  }
+  .citizen-dashboard-v2 .dashboard-search {
+    order:3;
+    flex-basis:100%;
+  }
+  .citizen-dashboard-v2 .dashboard-header-actions {
+    margin-left:auto;
+  }
+  .citizen-dashboard-v2 .citizen-hero {
+    min-height:205px;
+    padding:19px;
+  }
+  .citizen-dashboard-v2 .citizen-hero h1 {
+    font-size:27px;
+  }
+  .citizen-dashboard-v2 .citizen-hero-copy {
+    max-width:100%;
+  }
+  .citizen-dashboard-v2 .citizen-hero p {
+    max-width:280px;
+    font-size:11px;
+  }
+  .citizen-dashboard-v2 .stat-card {
+    min-height:82px;
+  }
+  .citizen-dashboard-v2 .citizen-overview-card,
+  .citizen-dashboard-v2 .citizen-analytics-panel,
+  .citizen-dashboard-v2 .dashboard-panel,
+  .citizen-dashboard-v2 .weather-card,
+  .citizen-dashboard-v2 .risk-dashboard {
+    padding:14px;
   }
 }

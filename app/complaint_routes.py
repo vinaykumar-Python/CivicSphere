@@ -17,7 +17,13 @@ from sqlalchemy.orm import Session, joinedload
 from app.emergency_screening import screen_emergency
 from app.department_config import CATEGORY_TO_DEPARTMENT
 from app.dependencies import get_db, get_current_user
-from app.models import Complaint, Department, User, Notification
+from app.models import (
+    Complaint,
+    ComplaintStatusHistory,
+    Department,
+    User,
+    Notification,
+)
 from app.schemas.complaint import ComplaintCreate, ComplaintResponse
 
 
@@ -227,3 +233,113 @@ def get_my_complaints(
     ).all()
 
     return complaints
+
+
+@router.patch("/{complaint_id}/withdraw")
+def withdraw_complaint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role != "citizen":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only citizens can withdraw their complaints.",
+        )
+
+    complaint = db.scalar(
+        select(Complaint)
+        .where(
+            Complaint.id == complaint_id,
+            Complaint.citizen_id == current_user.id,
+        )
+        .with_for_update()
+    )
+
+    if complaint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Complaint not found.",
+        )
+
+    if complaint.status != "submitted":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only submitted complaints can be withdrawn.",
+        )
+
+    old_status = complaint.status
+
+    try:
+        complaint.status = "withdrawn"
+        complaint.sla_deadline = None
+        complaint.escalation_level = 0
+        complaint.escalated_at = None
+
+        db.add(
+            ComplaintStatusHistory(
+                complaint_id=complaint.id,
+                old_status=old_status,
+                new_status="withdrawn",
+                changed_by_user_id=current_user.id,
+                note="Complaint withdrawn by the citizen.",
+            )
+        )
+        db.add(
+            Notification(
+                user_id=current_user.id,
+                complaint_id=complaint.id,
+                title="Complaint withdrawn",
+                message=(
+                    f"Your complaint '{complaint.title}' was withdrawn."
+                ),
+                notification_type="status_update",
+                is_read=False,
+            )
+        )
+
+        if complaint.department_id is not None:
+            authorities = db.scalars(
+                select(User).where(
+                    User.role == "authority",
+                    User.department_id == complaint.department_id,
+                    User.is_active.is_(True),
+                )
+            ).all()
+
+            for authority in authorities:
+                db.add(
+                    Notification(
+                        user_id=authority.id,
+                        complaint_id=complaint.id,
+                        title="Complaint withdrawn",
+                        message=(
+                            f"The citizen withdrew complaint "
+                            f"'{complaint.title}'."
+                        ),
+                        notification_type="complaint_withdrawn",
+                        is_read=False,
+                    )
+                )
+
+        db.commit()
+        db.refresh(complaint)
+
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "Complaint withdrawal failed. Complaint ID: %s, Citizen ID: %s",
+            complaint_id,
+            current_user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="The complaint could not be withdrawn.",
+        ) from exc
+
+    return {
+        "message": "Complaint withdrawn successfully.",
+        "complaint_id": complaint.id,
+        "old_status": old_status,
+        "status": complaint.status,
+    }

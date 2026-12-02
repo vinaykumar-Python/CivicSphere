@@ -28,6 +28,7 @@ class ComplaintStatusUpdate(BaseModel):
     status: str = Field(
         pattern=r"^(in_progress|resolved|rejected)$"
     )
+    note: str | None = Field(default=None, max_length=1000)
 
 
 def require_authority(current_user: User) -> None:
@@ -105,6 +106,7 @@ def get_department_complaints(
             "in_progress",
             "resolved",
             "rejected",
+            "withdrawn",
         }
 
         normalized_status = status_filter.strip().lower()
@@ -224,7 +226,7 @@ def update_complaint_status(
 
     old_status = complaint.status
 
-    closed_statuses = {"resolved", "rejected"}
+    closed_statuses = {"resolved", "rejected", "withdrawn"}
 
     if old_status in closed_statuses:
         raise HTTPException(
@@ -257,13 +259,18 @@ def update_complaint_status(
 
     try:
         complaint.status = data.status
+        status_note = (
+            data.note.strip()
+            if data.note and data.note.strip()
+            else f"Status updated by {department.name}."
+        )
 
         history_entry = ComplaintStatusHistory(
             complaint_id=complaint.id,
             old_status=old_status,
             new_status=data.status,
             changed_by_user_id=current_user.id,
-            note=f"Status updated by {department.name}.",
+            note=status_note,
         )
 
         notification = Notification(
@@ -310,6 +317,93 @@ def update_complaint_status(
         "message": (
             "Complaint status updated and history recorded successfully."
         ),
+        "complaint_id": complaint.id,
+        "old_status": old_status,
+        "status": complaint.status,
+        "department_name": department.name,
+    }
+
+
+@router.patch("/complaints/{complaint_id}/reopen")
+def reopen_complaint(
+    complaint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    require_authority(current_user)
+    department = get_active_department(db, current_user)
+
+    complaint = db.scalar(
+        select(Complaint)
+        .where(
+            Complaint.id == complaint_id,
+            Complaint.department_id == department.id,
+        )
+        .with_for_update()
+    )
+
+    if complaint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Complaint not found in your department.",
+        )
+
+    if complaint.status not in {"resolved", "rejected"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only resolved or rejected complaints can be reopened.",
+        )
+
+    old_status = complaint.status
+
+    try:
+        complaint.status = "in_progress"
+        complaint.escalation_level = 0
+        complaint.escalated_at = None
+
+        db.add(
+            ComplaintStatusHistory(
+                complaint_id=complaint.id,
+                old_status=old_status,
+                new_status="in_progress",
+                changed_by_user_id=current_user.id,
+                note=(
+                    f"Complaint reopened by {department.name} "
+                    "for additional review."
+                ),
+            )
+        )
+        db.add(
+            Notification(
+                user_id=complaint.citizen_id,
+                complaint_id=complaint.id,
+                title="Complaint reopened",
+                message=(
+                    f"Your complaint '{complaint.title}' was reopened "
+                    "for additional review."
+                ),
+                notification_type="status_update",
+                is_read=False,
+            )
+        )
+
+        db.commit()
+        db.refresh(complaint)
+
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "Complaint reopen failed. Complaint ID: %s, Authority ID: %s",
+            complaint_id,
+            current_user.id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="The complaint could not be reopened.",
+        ) from exc
+
+    return {
+        "message": "Complaint reopened successfully.",
         "complaint_id": complaint.id,
         "old_status": old_status,
         "status": complaint.status,
