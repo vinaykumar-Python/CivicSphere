@@ -1,7 +1,9 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
 
+from app.main import app, lifespan
 from app.models import EmailVerification, User
 
 
@@ -59,6 +61,165 @@ def test_registration_does_not_create_account_without_mail_configuration(
     assert db.query(User).filter_by(
         email="unconfigured@example.com"
     ).one_or_none() is None
+
+
+def test_local_console_verification_allows_citizen_registration(
+    client_for_user,
+    test_database,
+    monkeypatch,
+    caplog,
+):
+    from app.email_service import console_verification_enabled
+
+    db, _ = test_database
+    client = client_for_user()
+    monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.delenv("DEV_EMAIL_MODE", raising=False)
+    monkeypatch.setenv("SMTP_USERNAME", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    monkeypatch.setenv("SMTP_FROM_EMAIL", "")
+    monkeypatch.setenv("ENABLE_SLA_SCHEDULER", "false")
+    monkeypatch.setattr("app.main.Base.metadata.create_all", lambda **_kwargs: None)
+
+    async def start_application():
+        async with lifespan(app):
+            assert console_verification_enabled()
+
+    asyncio.run(start_application())
+
+    registration = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Local Citizen",
+            "email": "localcitizen@example.com",
+            "password": "SecurePass123",
+        },
+    )
+
+    assert registration.status_code == 201
+    assert "local server terminal" in registration.json()["message"].lower()
+    email_record = next(
+        record for record in caplog.records
+        if (
+            record.name == "civiccare.email"
+            and "LOCAL DEVELOPMENT verification code" in record.getMessage()
+        )
+    )
+    verification_code = email_record.getMessage().rsplit(" ", 1)[-1]
+    assert len(verification_code) == 6
+
+    verified = client.post(
+        "/api/auth/verify-email",
+        json={
+            "email": "localcitizen@example.com",
+            "code": verification_code,
+        },
+    )
+    assert verified.status_code == 200
+
+    login = client.post(
+        "/api/auth/login",
+        data={
+            "username": "localcitizen@example.com",
+            "password": "SecurePass123",
+        },
+    )
+    assert login.status_code == 200
+    assert db.query(User).filter_by(
+        email="localcitizen@example.com"
+    ).one().is_active is True
+
+
+def test_local_console_verification_is_disabled_in_production(monkeypatch):
+    from app.email_service import (
+        configure_development_email_delivery,
+        console_verification_enabled,
+        email_delivery_configured,
+    )
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("DEV_EMAIL_MODE", "console")
+    monkeypatch.setenv("SMTP_USERNAME", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    monkeypatch.setenv("SMTP_FROM_EMAIL", "")
+
+    configure_development_email_delivery()
+    assert console_verification_enabled() is False
+    assert email_delivery_configured() is False
+
+
+def test_authority_creation_requires_email_verification(
+    client_for_user,
+    test_database,
+    monkeypatch,
+    capsys,
+):
+    from sqlalchemy.orm import sessionmaker
+
+    import create_authority
+
+    db, data = test_database
+    session_factory = sessionmaker(bind=db.get_bind(), expire_on_commit=False)
+    monkeypatch.setattr(
+        create_authority,
+        "SessionLocal",
+        session_factory,
+    )
+    monkeypatch.setattr(
+        create_authority,
+        "email_delivery_configured",
+        lambda: True,
+    )
+    sent = []
+    monkeypatch.setattr(
+        create_authority,
+        "send_verification_email",
+        lambda email, code: sent.append((email, code)),
+    )
+    department_id = data["sanitation_authority"].department_id
+    answers = iter([
+        "New Authority",
+        "new-authority@example.com",
+        str(department_id),
+    ])
+    monkeypatch.setattr("builtins.input", lambda _prompt="": next(answers))
+    monkeypatch.setattr(create_authority, "getpass", lambda _prompt="": "SecurePass123")
+
+    create_authority.main()
+
+    user = db.query(User).filter_by(
+        email="new-authority@example.com"
+    ).one()
+    assert user.role == "authority"
+    assert db.get(EmailVerification, user.id) is not None
+    assert sent[0][0] == user.email
+    assert len(sent[0][1]) == 6
+    assert "verification code has been sent" in capsys.readouterr().out.lower()
+
+    client = client_for_user()
+    login_before_verification = client.post(
+        "/api/auth/login",
+        data={
+            "username": user.email,
+            "password": "SecurePass123",
+        },
+    )
+    assert login_before_verification.status_code == 403
+
+    verification = client.post(
+        "/api/auth/verify-email",
+        json={"email": user.email, "code": sent[0][1]},
+    )
+    assert verification.status_code == 200
+
+    login_after_verification = client.post(
+        "/api/auth/login",
+        data={
+            "username": user.email,
+            "password": "SecurePass123",
+        },
+    )
+    assert login_after_verification.status_code == 200
 
 
 def test_registration_requires_email_verification(
@@ -148,6 +309,14 @@ def test_verification_limits_attempts_and_supports_resend(
 
     user = db.query(User).filter_by(email="code@example.com").one()
     verification = db.get(EmailVerification, user.id)
+
+    rate_limited = client.post(
+        "/api/auth/resend-verification",
+        json={"email": "code@example.com"},
+    )
+    assert rate_limited.status_code == 429
+    assert 1 <= int(rate_limited.headers["Retry-After"]) <= 60
+
     verification.sent_at -= timedelta(minutes=2)
     db.commit()
 

@@ -9,8 +9,12 @@ __pycache__/
 
 # Virtual environments
 .venv/
+.venv*/
 venv/
+venv*/
 env/
+env*/
+*.zip
 
 # Environment files and secrets
 .env

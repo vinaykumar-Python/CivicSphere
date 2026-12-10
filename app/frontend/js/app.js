@@ -1,6 +1,12 @@
 "use strict";
 
-const API_BASE_URL = "";
+const liveServerPorts = new Set(["5500", "5501"]);
+const API_BASE_URL = (
+    ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    && liveServerPorts.has(window.location.port)
+)
+    ? `${window.location.protocol}//127.0.0.1:8000`
+    : "";
 const TOKEN_KEY = "civiccare_access_token";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -63,6 +69,38 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("verification-code").value = "";
         clearMessage();
         document.getElementById("verification-code").focus();
+    }
+
+    const resendButton = document.getElementById("resend-verification");
+    let resendCooldownTimer = null;
+
+    function startResendCooldown(seconds) {
+        if (!resendButton || seconds < 1) return;
+
+        if (resendCooldownTimer !== null) {
+            clearTimeout(resendCooldownTimer);
+        }
+
+        const cooldownEndsAt = Date.now() + seconds * 1000;
+        resendButton.disabled = true;
+
+        function updateCooldown() {
+            const remaining = Math.ceil(
+                (cooldownEndsAt - Date.now()) / 1000
+            );
+
+            if (remaining <= 0) {
+                resendButton.disabled = false;
+                resendButton.textContent = "Send a new code";
+                resendCooldownTimer = null;
+                return;
+            }
+
+            resendButton.textContent = `Send a new code (${remaining}s)`;
+            resendCooldownTimer = setTimeout(updateCooldown, 1000);
+        }
+
+        updateCooldown();
     }
 
     loginTab?.addEventListener("click", () => switchTab(true));
@@ -287,6 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 registerForm.reset();
                 showVerification(email);
+                startResendCooldown(60);
                 showMessage(data.message, "success");
 
             } catch (error) {
@@ -352,11 +391,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.getElementById("resend-verification")?.addEventListener(
+    resendButton?.addEventListener(
         "click",
         async () => {
             clearMessage();
             const email = document.getElementById("verification-email").value.trim();
+            resendButton.disabled = true;
+            resendButton.textContent = "Sending...";
+            let cooldownStarted = false;
 
             try {
                 const response = await fetch(
@@ -370,12 +412,31 @@ document.addEventListener("DOMContentLoaded", () => {
                 const data = await readResponse(response);
 
                 if (!response.ok) {
+                    if (response.status === 429) {
+                        const retryAfter = Number(
+                            response.headers.get("Retry-After")
+                        );
+                        const detailWait = Number(
+                            String(data.detail || "").match(/\d+/)?.[0]
+                        );
+                        startResendCooldown(
+                            retryAfter || detailWait || 60
+                        );
+                        cooldownStarted = true;
+                    }
                     throw new Error(data.detail || "A new code could not be sent.");
                 }
 
                 showMessage(data.message, "success");
+                startResendCooldown(60);
+                cooldownStarted = true;
             } catch (error) {
                 showMessage(error.message || "A new code could not be sent.", "error");
+            } finally {
+                if (!cooldownStarted) {
+                    resendButton.disabled = false;
+                    resendButton.textContent = "Send a new code";
+                }
             }
         }
     );

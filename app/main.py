@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.routes import router
+from app.email_service import configure_development_email_delivery
 from app.profile_routes import router as profile_router
 from app.database import Base, check_database_connection, engine
 from app import models
@@ -71,18 +72,20 @@ sla_scheduler = BackgroundScheduler(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    configure_development_email_delivery()
+    app_environment = os.getenv("APP_ENV", "development").strip().lower()
 
     # Development-only automatic table creation.
     # Production should use database migrations.
-    if os.getenv("APP_ENV", "development").lower() == "development":
+    if app_environment == "development":
         Base.metadata.create_all(bind=engine)
 
-    # Start the SLA scheduler in development/single-worker mode.
+    # Production runs this job through one external scheduler, not web workers.
     if (
-    os.getenv("APP_ENV", "development").lower() == "development"
-    and os.getenv("ENABLE_SLA_SCHEDULER", "true").lower() == "true"
-    and not sla_scheduler.running
-):
+        app_environment == "development"
+        and os.getenv("ENABLE_SLA_SCHEDULER", "true").lower() == "true"
+        and not sla_scheduler.running
+    ):
         sla_scheduler.add_job(
             process_sla_escalations,
             trigger="interval",

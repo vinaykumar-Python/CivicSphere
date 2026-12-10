@@ -1,8 +1,6 @@
 import json
 import logging
 
-from datetime import datetime, timedelta
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -25,6 +23,7 @@ from app.models import (
     Notification,
 )
 from app.schemas.complaint import ComplaintCreate, ComplaintResponse
+from app.sla_service import calculate_sla_deadline
 
 
 logger = logging.getLogger(__name__)
@@ -116,9 +115,7 @@ def create_complaint(
 
     emergency_review = emergency_result["emergency_review_required"]
 
-    sla_hours = 4 if emergency_review else 72
-
-    sla_deadline = datetime.now() + timedelta(hours=sla_hours)
+    sla_deadline = calculate_sla_deadline(emergency_review)
 
     # Create complaint.
     complaint = Complaint(

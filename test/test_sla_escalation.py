@@ -1,10 +1,30 @@
+import asyncio
 from datetime import datetime, timedelta
+from unittest.mock import Mock
 
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
+from app.main import app, lifespan, sla_scheduler
 from app.models import Complaint, Notification
 from app.sla_service import process_sla_escalations
+
+
+def test_production_web_lifespan_does_not_start_sla_scheduler(
+    monkeypatch,
+):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("ENABLE_SLA_SCHEDULER", "true")
+    start_scheduler = Mock()
+    monkeypatch.setattr(sla_scheduler, "start", start_scheduler)
+
+    async def run_lifespan():
+        async with lifespan(app):
+            pass
+
+    asyncio.run(run_lifespan())
+
+    start_scheduler.assert_not_called()
 
 
 def test_sla_escalations_run_against_isolated_test_database(

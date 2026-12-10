@@ -12,8 +12,24 @@ from app.models import Complaint, Notification, User
 
 CHECK_INTERVAL_MINUTES = 5
 LEVEL_2_DELAY_HOURS = 24
+STANDARD_SLA_HOURS = 72
+EMERGENCY_SLA_HOURS = 4
 
 CLOSED_STATUSES = {"resolved", "rejected"}
+
+
+def calculate_sla_deadline(
+    emergency_review_required: bool,
+    start_time: datetime | None = None,
+) -> datetime:
+    if start_time is None:
+        start_time = datetime.now()
+    sla_hours = (
+        EMERGENCY_SLA_HOURS
+        if emergency_review_required
+        else STANDARD_SLA_HOURS
+    )
+    return start_time + timedelta(hours=sla_hours)
 
 
 def create_escalation_notifications(

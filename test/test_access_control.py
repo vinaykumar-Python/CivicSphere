@@ -1,5 +1,9 @@
-﻿from sqlalchemy import select, func
+﻿from datetime import datetime, timedelta
+
+import pytest
+from sqlalchemy import select, func
 from app.models import Complaint, Notification, ComplaintStatusHistory
+
 
 def test_unauthenticated_cannot_access_complaints(client_for_user):
     client = client_for_user()
@@ -175,15 +179,26 @@ def test_citizen_cannot_withdraw_another_citizens_complaint(
     assert response.status_code == 404
 
 
+@pytest.mark.parametrize(
+    ("emergency_review_required", "sla_hours"),
+    [(False, 72), (True, 4)],
+)
 def test_authority_can_reopen_closed_complaint(
     client_for_user,
     test_database,
+    emergency_review_required,
+    sla_hours,
 ):
     db, data = test_database
     complaint = data["complaint_one"]
     complaint.status = "resolved"
+    complaint.emergency_review_required = emergency_review_required
+    complaint.sla_deadline = datetime.now() - timedelta(hours=1)
+    complaint.escalation_level = 2
+    complaint.escalated_at = datetime.now() - timedelta(hours=1)
     db.commit()
 
+    reopened_at = datetime.now()
     client = client_for_user(data["sanitation_authority"])
     response = client.patch(
         f"/api/authority/complaints/{complaint.id}/reopen"
@@ -194,6 +209,25 @@ def test_authority_can_reopen_closed_complaint(
 
     db.refresh(complaint)
     assert complaint.status == "in_progress"
+    assert complaint.sla_deadline >= (
+        reopened_at + timedelta(hours=sla_hours)
+    )
+    assert complaint.sla_deadline <= (
+        datetime.now() + timedelta(hours=sla_hours)
+    )
+    assert complaint.escalation_level == 0
+    assert complaint.escalated_at is None
+
+    history = db.scalar(
+        select(ComplaintStatusHistory).where(
+            ComplaintStatusHistory.complaint_id == complaint.id,
+            ComplaintStatusHistory.old_status == "resolved",
+            ComplaintStatusHistory.new_status == "in_progress",
+        )
+    )
+    assert history is not None
+    assert history.changed_by_user_id == data["sanitation_authority"].id
+    assert "reopened" in history.note.lower()
 
 
 def test_invalid_token_is_rejected(client_for_user):

@@ -1,14 +1,28 @@
 import os
+import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+
+
+logger = logging.getLogger("civiccare.email")
 
 
 class EmailDeliveryError(RuntimeError):
     pass
 
 
+def console_verification_enabled() -> bool:
+    return (
+        os.getenv("APP_ENV", "development").strip().lower() == "development"
+        and os.getenv("DEV_EMAIL_MODE", "").strip().lower() == "console"
+    )
+
+
 def email_delivery_configured() -> bool:
+    if console_verification_enabled():
+        return True
+
     host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
     port_value = os.getenv("SMTP_PORT", "587").strip()
     username = os.getenv("SMTP_USERNAME", "").strip()
@@ -26,7 +40,29 @@ def email_delivery_configured() -> bool:
     return 1 <= port <= 65535
 
 
+def configure_development_email_delivery() -> None:
+    if (
+        os.getenv("APP_ENV", "development").strip().lower() == "development"
+        and not email_delivery_configured()
+    ):
+        if not os.getenv("DEV_EMAIL_MODE", "").strip():
+            os.environ["DEV_EMAIL_MODE"] = "console"
+        if console_verification_enabled():
+            logger.info(
+                "SMTP is not configured; verification codes will be printed "
+                "in the development server terminal."
+            )
+
+
 def send_verification_email(recipient: str, code: str) -> None:
+    if console_verification_enabled():
+        logger.warning(
+            "LOCAL DEVELOPMENT verification code for %s: %s",
+            recipient,
+            code,
+        )
+        return
+
     host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
     port_value = os.getenv("SMTP_PORT", "587").strip()
     username = os.getenv("SMTP_USERNAME", "").strip()

@@ -13,6 +13,7 @@ from app.models import (
     User,
     Notification,
 )
+from app.sla_service import calculate_sla_deadline
 
 
 logger = logging.getLogger(__name__)
@@ -358,6 +359,9 @@ def reopen_complaint(
 
     try:
         complaint.status = "in_progress"
+        complaint.sla_deadline = calculate_sla_deadline(
+            complaint.emergency_review_required
+        )
         complaint.escalation_level = 0
         complaint.escalated_at = None
 

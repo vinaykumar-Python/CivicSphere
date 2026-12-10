@@ -19,6 +19,32 @@ in `.env`.
 
 Run the automated test suite with `python -m pytest`.
 
+## Production SLA scheduling
+
+The web application starts its in-process SLA scheduler only in development.
+Do not enable it in production web workers: run the existing escalation
+command from one dedicated scheduler or cron job instead, using the same
+production environment variables and database as the application.
+
+For example, on a Linux host, schedule this command every five minutes:
+
+```cron
+*/5 * * * * cd /srv/civiccare-ai && APP_ENV=production /srv/civiccare-ai/.venv/bin/python -m app.run_sla_escalations
+```
+
+Set `DATABASE_URL` in the scheduler's environment (or in the protected
+production `.env` file available from the project directory). Install project
+dependencies in the deployment environment; do not include its virtual
+environment or secrets in a shared archive.
+
+## Sharing a project ZIP
+
+Create a distributable ZIP with `python package_project.py`. It is written next
+to the project folder and excludes `.env` files (except `.env.example`),
+virtual environments, `.git`, caches, local database files, and logs. Review
+the archive contents before sharing; `.gitignore` alone does not filter files
+from manually-created ZIPs.
+
 ## Optional MySQL configuration
 
 To run against MySQL instead of the bundled local SQLite database, configure

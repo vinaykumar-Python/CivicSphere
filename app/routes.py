@@ -14,6 +14,7 @@ from app.auth import register_citizen, verify_password
 from app.dependencies import get_db
 from app.email_service import (
     EmailDeliveryError,
+    console_verification_enabled,
     email_delivery_configured,
     send_verification_email,
 )
@@ -182,10 +183,14 @@ def register(
             ),
         ) from exc
 
-    return {
-        "message": "A verification code has been sent to your email address.",
-        "email": user.email,
-    }
+    if console_verification_enabled():
+        message = (
+            "A verification code was printed in the local server terminal."
+        )
+    else:
+        message = "A verification code has been sent to your email address."
+
+    return {"message": message, "email": user.email}
 
 
 @router.post("/verify-email")
@@ -239,9 +244,17 @@ def resend_verification(
     pending = get_pending_verification(db, email)
 
     if pending is None:
-        return {
-            "message": "If this account needs verification, a new code will be sent."
-        }
+        if console_verification_enabled():
+            message = (
+                "If this account needs verification, its code was printed "
+                "in the local server terminal."
+            )
+        else:
+            message = (
+                "If this account needs verification, a new code will be sent."
+            )
+
+        return {"message": message}
 
     user, verification = pending
     now = datetime.now(timezone.utc)
@@ -251,6 +264,7 @@ def resend_verification(
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Please wait {retry_after} seconds before requesting another code.",
+            headers={"Retry-After": str(retry_after)},
         )
 
     code = create_verification_code(db, user)
