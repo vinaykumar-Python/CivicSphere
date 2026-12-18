@@ -14,7 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const registerTab = document.getElementById("register-tab");
     const loginForm = document.getElementById("login-panel");
     const registerForm = document.getElementById("register-panel");
-    const verificationForm = document.getElementById("verify-email-panel");
     const tabs = document.querySelector(".auth-tabs");
     const messageBox = document.getElementById("auth-message");
 
@@ -44,7 +43,6 @@ document.addEventListener("DOMContentLoaded", () => {
     function switchTab(showLogin) {
         if (!loginForm || !registerForm || !loginTab || !registerTab) return;
 
-        if (verificationForm) verificationForm.hidden = true;
         if (tabs) tabs.hidden = false;
         loginForm.hidden = !showLogin;
         registerForm.hidden = showLogin;
@@ -56,51 +54,6 @@ document.addEventListener("DOMContentLoaded", () => {
         registerTab.setAttribute("aria-selected", String(!showLogin));
 
         clearMessage();
-    }
-
-    function showVerification(email) {
-        if (!verificationForm) return;
-
-        loginForm.hidden = true;
-        registerForm.hidden = true;
-        verificationForm.hidden = false;
-        if (tabs) tabs.hidden = true;
-        document.getElementById("verification-email").value = email;
-        document.getElementById("verification-code").value = "";
-        clearMessage();
-        document.getElementById("verification-code").focus();
-    }
-
-    const resendButton = document.getElementById("resend-verification");
-    let resendCooldownTimer = null;
-
-    function startResendCooldown(seconds) {
-        if (!resendButton || seconds < 1) return;
-
-        if (resendCooldownTimer !== null) {
-            clearTimeout(resendCooldownTimer);
-        }
-
-        const cooldownEndsAt = Date.now() + seconds * 1000;
-        resendButton.disabled = true;
-
-        function updateCooldown() {
-            const remaining = Math.ceil(
-                (cooldownEndsAt - Date.now()) / 1000
-            );
-
-            if (remaining <= 0) {
-                resendButton.disabled = false;
-                resendButton.textContent = "Send a new code";
-                resendCooldownTimer = null;
-                return;
-            }
-
-            resendButton.textContent = `Send a new code (${remaining}s)`;
-            resendCooldownTimer = setTimeout(updateCooldown, 1000);
-        }
-
-        updateCooldown();
     }
 
     loginTab?.addEventListener("click", () => switchTab(true));
@@ -134,19 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = await readResponse(response);
 
         if (!response.ok) {
-            if (
-                response.status === 403 &&
-                String(data.detail || "").toLowerCase().includes("verify your email")
-            ) {
-                if (expectedRole === "citizen") {
-                    showVerification(email);
-                    throw new Error("Please verify your email address to continue.");
-                }
-
-                throw new Error(
-                    "Your authority account needs email verification. Contact your department administrator."
-                );
-            }
             throw new Error(response.status === 401
                 ? "Email or password is incorrect. Please try again."
                 : "Sign-in is temporarily unavailable. Please try again later.");
@@ -247,8 +187,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const errorMessage = String(error?.message || "");
                 const message = errorMessage.includes("Please use the")
-                    || errorMessage.includes("Please verify your email")
-                    || errorMessage.includes("needs email verification")
                     ? errorMessage
                     : "We couldn't sign you in. Check your details and try again.";
 
@@ -312,11 +250,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const data = await readResponse(response);
                 if (!response.ok) {
-                    if (response.status === 503 && data.detail?.includes(
-                        "account was created"
-                    )) {
-                        showVerification(email);
-                    }
                     throw new Error(
                         data.detail ||
                         "Your account couldn't be created. Please review your details and try again."
@@ -324,8 +257,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 registerForm.reset();
-                showVerification(email);
-                startResendCooldown(60);
+                const loginEmail = document.getElementById("login-email");
+                if (loginEmail) loginEmail.value = email;
+                switchTab(true);
                 showMessage(data.message, "success");
 
             } catch (error) {
@@ -344,102 +278,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
-
-    if (verificationForm) {
-        verificationForm.addEventListener("submit", async event => {
-            event.preventDefault();
-            clearMessage();
-
-            const email = document.getElementById("verification-email").value.trim();
-            const code = document.getElementById("verification-code").value.trim();
-            const submitButton = verificationForm.querySelector('button[type="submit"]');
-
-            if (!email || !/^\d{6}$/.test(code)) {
-                showMessage("Enter the email address and six-digit code.", "error");
-                return;
-            }
-
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = "Verifying...";
-            }
-
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/auth/verify-email`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email, code })
-                });
-                const data = await readResponse(response);
-
-                if (!response.ok) {
-                    throw new Error(data.detail || "Email verification failed.");
-                }
-
-                const loginEmail = document.getElementById("login-email");
-                if (loginEmail) loginEmail.value = email;
-                switchTab(true);
-                showMessage(data.message, "success");
-            } catch (error) {
-                showMessage(error.message || "Email verification failed.", "error");
-            } finally {
-                if (submitButton) {
-                    submitButton.disabled = false;
-                    submitButton.textContent = "Verify email →";
-                }
-            }
-        });
-    }
-
-    resendButton?.addEventListener(
-        "click",
-        async () => {
-            clearMessage();
-            const email = document.getElementById("verification-email").value.trim();
-            resendButton.disabled = true;
-            resendButton.textContent = "Sending...";
-            let cooldownStarted = false;
-
-            try {
-                const response = await fetch(
-                    `${API_BASE_URL}/api/auth/resend-verification`,
-                    {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ email })
-                    }
-                );
-                const data = await readResponse(response);
-
-                if (!response.ok) {
-                    if (response.status === 429) {
-                        const retryAfter = Number(
-                            response.headers.get("Retry-After")
-                        );
-                        const detailWait = Number(
-                            String(data.detail || "").match(/\d+/)?.[0]
-                        );
-                        startResendCooldown(
-                            retryAfter || detailWait || 60
-                        );
-                        cooldownStarted = true;
-                    }
-                    throw new Error(data.detail || "A new code could not be sent.");
-                }
-
-                showMessage(data.message, "success");
-                startResendCooldown(60);
-                cooldownStarted = true;
-            } catch (error) {
-                showMessage(error.message || "A new code could not be sent.", "error");
-            } finally {
-                if (!cooldownStarted) {
-                    resendButton.disabled = false;
-                    resendButton.textContent = "Send a new code";
-                }
-            }
-        }
-    );
 
     // Citizen login
     setupLoginForm(loginForm, "citizen");

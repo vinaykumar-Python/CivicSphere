@@ -296,30 +296,3 @@ class Notification(Base):
         nullable=False,
         server_default=func.now(),
     )
-
-
-class EmailVerification(Base):
-    __tablename__ = "email_verifications"
-
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    code_hash: Mapped[str] = mapped_column(
-        String(64),
-        nullable=False,
-    )
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-    )
-    sent_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-    )
-    attempts: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=0,
-        server_default="0",
-    )

@@ -5,15 +5,10 @@ import uvicorn
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL
 
-from app.email_service import configure_development_email_delivery
-
-
 PROJECT_ROOT = Path(__file__).resolve().parent
 
 os.environ["APP_ENV"] = "development"
 load_dotenv()
-
-configure_development_email_delivery()
 
 os.environ["DATABASE_URL"] = URL.create(
     "sqlite",

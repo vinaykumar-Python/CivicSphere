@@ -2,7 +2,6 @@ from collections import defaultdict
 import logging
 from threading import Lock
 from time import monotonic
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -12,28 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import register_citizen, verify_password
 from app.dependencies import get_db
-from app.email_service import (
-    EmailDeliveryError,
-    console_verification_enabled,
-    email_delivery_configured,
-    send_verification_email,
-)
-from app.email_verification import (
-    MAX_CODE_ATTEMPTS,
-    allow_immediate_resend,
-    can_resend,
-    create_verification_code,
-    get_pending_verification,
-    is_expired,
-    matches_code,
-    resend_seconds_remaining,
-)
-from app.models import EmailVerification, User
+from app.models import User
 from app.schemas.auth import RegisterRequest
-from app.schemas.email_verification import (
-    EmailAddressRequest,
-    VerifyEmailRequest,
-)
 from app.security import create_access_token
 
 
@@ -137,15 +116,6 @@ def register(
             detail="An account with this email already exists.",
         )
 
-    if not email_delivery_configured():
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "Email verification is not configured. Please contact the "
-                "CivicCare administrator before creating an account."
-            ),
-        )
-
     try:
         user = register_citizen(data, db)
 
@@ -167,121 +137,9 @@ def register(
         db.rollback()
         raise
 
-    code = create_verification_code(db, user)
-    try:
-        send_verification_email(user.email, code)
-    except EmailDeliveryError as exc:
-        pending = db.get(EmailVerification, user.id)
-        if pending is not None:
-            allow_immediate_resend(db, pending)
-        logger.error("Verification email delivery failed: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=(
-                "Your account was created, but the verification email could "
-                "not be sent. Please request a new code."
-            ),
-        ) from exc
-
-    if console_verification_enabled():
-        message = (
-            "A verification code was printed in the local server terminal."
-        )
-    else:
-        message = "A verification code has been sent to your email address."
-
-    return {"message": message, "email": user.email}
-
-
-@router.post("/verify-email")
-def verify_email(
-    data: VerifyEmailRequest,
-    db: Session = Depends(get_db),
-):
-    email = str(data.email).strip().lower()
-    pending = get_pending_verification(db, email)
-
-    if pending is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The verification code is invalid or expired.",
-        )
-
-    user, verification = pending
-    now = datetime.now(timezone.utc)
-
-    if is_expired(verification, now):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The verification code is invalid or expired.",
-        )
-
-    if verification.attempts >= MAX_CODE_ATTEMPTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many incorrect codes. Request a new code and try again.",
-        )
-
-    if not matches_code(user, verification, data.code):
-        verification.attempts += 1
-        db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The verification code is incorrect.",
-        )
-
-    db.delete(verification)
-    db.commit()
-    return {"message": "Email verified. You can now sign in."}
-
-
-@router.post("/resend-verification")
-def resend_verification(
-    data: EmailAddressRequest,
-    db: Session = Depends(get_db),
-):
-    email = str(data.email).strip().lower()
-    pending = get_pending_verification(db, email)
-
-    if pending is None:
-        if console_verification_enabled():
-            message = (
-                "If this account needs verification, its code was printed "
-                "in the local server terminal."
-            )
-        else:
-            message = (
-                "If this account needs verification, a new code will be sent."
-            )
-
-        return {"message": message}
-
-    user, verification = pending
-    now = datetime.now(timezone.utc)
-
-    if not can_resend(verification, now):
-        retry_after = resend_seconds_remaining(verification, now)
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Please wait {retry_after} seconds before requesting another code.",
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    code = create_verification_code(db, user)
-    try:
-        send_verification_email(user.email, code)
-    except EmailDeliveryError as exc:
-        pending = db.get(EmailVerification, user.id)
-        if pending is not None:
-            allow_immediate_resend(db, pending)
-        logger.error("Verification email delivery failed: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The verification email could not be sent. Please try again later.",
-        ) from exc
-
     return {
-        "message": "If this account needs verification, a new code will be sent."
+        "message": "Account created successfully. You can now sign in.",
+        "email": user.email,
     }
 
 
@@ -321,13 +179,6 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This account is inactive.",
-        )
-
-    pending_verification = db.get(EmailVerification, user.id)
-    if pending_verification is not None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your email address before signing in.",
         )
 
     clear_failed_logins(client_ip)

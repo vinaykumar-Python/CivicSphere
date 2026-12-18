@@ -13,7 +13,6 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.routes import router
-from app.email_service import configure_development_email_delivery
 from app.profile_routes import router as profile_router
 from app.database import Base, check_database_connection, engine
 from app import models
@@ -72,7 +71,6 @@ sla_scheduler = BackgroundScheduler(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    configure_development_email_delivery()
     app_environment = os.getenv("APP_ENV", "development").strip().lower()
 
     # Development-only automatic table creation.

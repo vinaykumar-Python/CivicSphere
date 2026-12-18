@@ -4,16 +4,7 @@ from sqlalchemy import select
 
 from app.auth import hash_password
 from app.database import SessionLocal
-from app.email_service import (
-    EmailDeliveryError,
-    email_delivery_configured,
-    send_verification_email,
-)
-from app.email_verification import (
-    allow_immediate_resend,
-    create_verification_code,
-)
-from app.models import Department, EmailVerification, User
+from app.models import Department, User
 
 
 def main():
@@ -36,13 +27,6 @@ def main():
 
         if len(password) < 8:
             print("Error: Password must contain at least 8 characters.")
-            return
-
-        if not email_delivery_configured():
-            print(
-                "Error: Email verification is not configured. "
-                "Configure SMTP before creating an authority account."
-            )
             return
 
         existing_user = db.scalar(
@@ -98,30 +82,11 @@ def main():
         db.commit()
         db.refresh(authority)
 
-        code = create_verification_code(db, authority)
-
-        try:
-            send_verification_email(authority.email, code)
-        except EmailDeliveryError as exc:
-            pending = db.get(EmailVerification, authority.id)
-            if pending is not None:
-                allow_immediate_resend(db, pending)
-            print(
-                "Authority account was created but the verification email "
-                f"could not be sent: {exc}"
-            )
-            print(
-                "The account cannot sign in until its email is verified. "
-                "Configure SMTP and request a new code."
-            )
-            return
-
         print("\nAuthority created successfully!")
         print(f"User ID: {authority.id}")
         print(f"Name: {authority.full_name}")
         print(f"Email: {authority.email}")
         print(f"Department: {department.name}")
-        print("A verification code has been sent to the authority email.")
 
     except Exception:
         db.rollback()

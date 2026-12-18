@@ -49,5 +49,4 @@ from manually-created ZIPs.
 
 To run against MySQL instead of the bundled local SQLite database, configure
 `DATABASE_URL` in `.env` using the `mysql+pymysql://` format and start the app
-with Uvicorn. Configure SMTP variables in `.env` if email verification is
-needed. Keep database credentials and other secrets out of source control.
+with Uvicorn. Keep database credentials and other secrets out of source control.
